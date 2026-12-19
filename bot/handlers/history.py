@@ -9,18 +9,23 @@ from aiogram.fsm.context import FSMContext
 from bot.handlers.common import get_prefs, safe_edit_markup, safe_edit_text
 from bot.handlers.route import format_quote_card
 from bot.i18n import all_button_texts, tr
-from bot.keyboards import history_item_keyboard, history_list_keyboard, quote_actions_keyboard
+from bot.keyboards import (
+    history_item_keyboard,
+    history_list_keyboard,
+    main_menu_inline_keyboard,
+    quote_actions_keyboard,
+)
 from bot.services.freight import calculate_freight_quote
 from bot.storage import storage
 
 router = Router(name="history")
 
 
-def build_history_view(user_id: int, lang: str) -> tuple[str, types.InlineKeyboardMarkup | None]:
+def build_history_view(user_id: int, lang: str) -> tuple[str, types.InlineKeyboardMarkup]:
     quotes = storage.list_quotes(user_id, limit=8)
     if not quotes:
-        return tr(lang, "history_empty"), None
-    return tr(lang, "history_title"), history_list_keyboard(quotes)
+        return tr(lang, "history_empty"), main_menu_inline_keyboard(lang)
+    return tr(lang, "history_title"), history_list_keyboard(quotes, lang)
 
 
 def format_saved_summary(row: dict, lang: str) -> str:

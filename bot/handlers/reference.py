@@ -8,7 +8,7 @@ from aiogram.fsm.context import FSMContext
 from bot.config import COUNTRY_TARIFFS
 from bot.handlers.common import get_prefs, safe_edit_text
 from bot.i18n import all_button_texts, tr
-from bot.keyboards import incoterm_detail_keyboard, incoterms_keyboard
+from bot.keyboards import incoterm_detail_keyboard, incoterms_keyboard, main_menu_inline_keyboard
 from bot.services.freight import fetch_all_diesel_prices_eur
 from bot.services.incoterms import INCOTERMS_2020, responsibility_bar
 
@@ -76,7 +76,8 @@ async def cmd_market(message: types.Message, state: FSMContext) -> None:
     table = format_market_table(diesel_map)
 
     await message.answer(
-        f"{tr(lang, 'market_header')}\n<pre>{table}</pre>\n{tr(lang, 'market_footer')}"
+        f"{tr(lang, 'market_header')}\n<pre>{table}</pre>\n{tr(lang, 'market_footer')}",
+        reply_markup=main_menu_inline_keyboard(lang),
     )
 
 
@@ -85,20 +86,22 @@ async def cmd_market(message: types.Message, state: FSMContext) -> None:
 async def cmd_incoterms(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     prefs = get_prefs(message.from_user)
+    lang = prefs["lang"]
     await message.answer(
-        tr(prefs["lang"], "incoterms_title"),
-        reply_markup=incoterms_keyboard(),
+        tr(lang, "incoterms_title"),
+        reply_markup=incoterms_keyboard(lang),
     )
 
 
 @router.callback_query(F.data == "inco_list")
 async def cb_incoterms_list(callback: types.CallbackQuery) -> None:
     prefs = get_prefs(callback.from_user)
+    lang = prefs["lang"]
     await callback.answer()
     await safe_edit_text(
         callback.message,
-        tr(prefs["lang"], "incoterms_title"),
-        reply_markup=incoterms_keyboard(),
+        tr(lang, "incoterms_title"),
+        reply_markup=incoterms_keyboard(lang),
     )
 
 

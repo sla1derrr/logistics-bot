@@ -9,7 +9,7 @@ from aiogram.fsm.context import FSMContext
 
 from bot.config import QUOTE_CURRENCIES, SUPPORTED_LANGUAGES
 from bot.i18n import LANG_NAMES, all_button_texts, tr
-from bot.keyboards import main_menu_keyboard, settings_keyboard
+from bot.keyboards import main_menu_inline_keyboard, main_menu_keyboard, settings_keyboard
 from bot.storage import storage
 
 router = Router(name="common")
@@ -49,6 +49,7 @@ async def safe_edit_markup(
 
 
 @router.message(CommandStart())
+@router.message(F.text.in_(all_button_texts("btn_main_menu")))
 async def cmd_start(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     prefs = get_prefs(message.from_user)
@@ -60,12 +61,27 @@ async def cmd_start(message: types.Message, state: FSMContext) -> None:
     )
 
 
+@router.callback_query(F.data == "go_main_menu")
+async def cb_go_main_menu(callback: types.CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
+    prefs = get_prefs(callback.from_user)
+    lang = prefs["lang"]
+    first_name = html.escape((callback.from_user.first_name if callback.from_user else "") or "there")
+    await callback.answer()
+    if callback.message:
+        await callback.message.answer(
+            tr(lang, "start").format(name=first_name),
+            reply_markup=main_menu_keyboard(lang),
+        )
+
+
 @router.message(Command("help"))
 @router.message(F.text.in_(all_button_texts("btn_help")))
 async def cmd_help(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     prefs = get_prefs(message.from_user)
-    await message.answer(tr(prefs["lang"], "help_msg"))
+    lang = prefs["lang"]
+    await message.answer(tr(lang, "help_msg"), reply_markup=main_menu_inline_keyboard(lang))
 
 
 @router.message(Command("settings", "language"))
@@ -137,4 +153,8 @@ async def cb_cancel(callback: types.CallbackQuery, state: FSMContext) -> None:
     prefs = get_prefs(callback.from_user)
     lang = prefs["lang"]
     await callback.answer()
-    await safe_edit_text(callback.message, tr(lang, "cancelled"), reply_markup=None)
+    await safe_edit_text(
+        callback.message,
+        tr(lang, "cancelled"),
+        reply_markup=main_menu_inline_keyboard(lang),
+    )

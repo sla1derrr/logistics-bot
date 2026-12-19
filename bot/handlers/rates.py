@@ -8,7 +8,12 @@ from aiogram.fsm.state import State, StatesGroup
 from bot.config import SUPPORTED_CURRENCIES
 from bot.handlers.common import get_prefs, safe_edit_text
 from bot.i18n import ALL_MENU_BUTTON_TEXTS, all_button_texts, tr
-from bot.keyboards import base_currency_keyboard, cancel_inline_keyboard, rates_action_keyboard
+from bot.keyboards import (
+    base_currency_keyboard,
+    cancel_inline_keyboard,
+    main_menu_inline_keyboard,
+    rates_action_keyboard,
+)
 from bot.services.rates import fetch_live_rates, format_rates_table, get_rates_with_trend
 
 router = Router(name="rates")
@@ -23,9 +28,10 @@ class RatesStates(StatesGroup):
 async def cmd_rates(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     prefs = get_prefs(message.from_user)
+    lang = prefs["lang"]
     await message.answer(
-        tr(prefs["lang"], "rates_choose_base"),
-        reply_markup=base_currency_keyboard("rbase"),
+        tr(lang, "rates_choose_base"),
+        reply_markup=base_currency_keyboard(lang, "rbase"),
     )
 
 
@@ -33,11 +39,12 @@ async def cmd_rates(message: types.Message, state: FSMContext) -> None:
 async def cb_change_base(callback: types.CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     prefs = get_prefs(callback.from_user)
+    lang = prefs["lang"]
     await callback.answer()
     await safe_edit_text(
         callback.message,
-        tr(prefs["lang"], "rates_choose_base"),
-        reply_markup=base_currency_keyboard("rbase"),
+        tr(lang, "rates_choose_base"),
+        reply_markup=base_currency_keyboard(lang, "rbase"),
     )
 
 
@@ -56,7 +63,11 @@ async def cb_rates_base(callback: types.CallbackQuery, state: FSMContext) -> Non
 
     result = await get_rates_with_trend(base)
     if not result:
-        await safe_edit_text(callback.message, tr(lang, "rates_error"))
+        await safe_edit_text(
+            callback.message,
+            tr(lang, "rates_error"),
+            reply_markup=main_menu_inline_keyboard(lang),
+        )
         return
 
     current, trend, today = result

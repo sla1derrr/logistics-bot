@@ -11,7 +11,23 @@ from bot.config import COUNTRY_TARIFFS, SUPPORTED_LANGUAGES
 from bot.handlers.cargo import format_cargo_result, parse_eur_pallet_input
 from bot.handlers.reference import format_incoterm_card, format_market_table
 from bot.handlers.route import format_commercial_offer, format_quote_card, parse_weight_kg
-from bot.i18n import TEXTS, tr
+from bot.i18n import ALL_MENU_BUTTON_TEXTS, TEXTS, tr
+from bot.keyboards import (
+    base_currency_keyboard,
+    cancel_inline_keyboard,
+    cargo_mode_keyboard,
+    cargo_result_keyboard,
+    equipment_keyboard,
+    history_item_keyboard,
+    history_list_keyboard,
+    incoterm_detail_keyboard,
+    incoterms_keyboard,
+    main_menu_inline_keyboard,
+    main_menu_keyboard,
+    quote_actions_keyboard,
+    rates_action_keyboard,
+    settings_keyboard,
+)
 from bot.services.cargo import calculate_cargo, calculate_eur_pallets, parse_custom_cargo
 from bot.services.freight import (
     calculate_freight_quote,
@@ -237,6 +253,35 @@ class TestIncotermsAndI18n(unittest.TestCase):
         for iso2 in COUNTRY_TARIFFS:
             self.assertIn(iso2, table)
         self.assertIn("€1.48/L", table)
+
+    def test_main_menu_button_everywhere(self):
+        for lang in SUPPORTED_LANGUAGES:
+            self.assertIn(tr(lang, "btn_main_menu"), ALL_MENU_BUTTON_TEXTS)
+
+        reply_kb = main_menu_keyboard("ru")
+        self.assertTrue(reply_kb.is_persistent)
+        reply_texts = [btn.text for row in reply_kb.keyboard for btn in row]
+        self.assertIn("🏠 Главное меню", reply_texts)
+
+        sample_quote = [{"id": 1, "origin": "A", "destination": "B", "equipment": "ftl", "rate_eur": 500.0}]
+        inline_kbs = [
+            main_menu_inline_keyboard("ru"),
+            cancel_inline_keyboard("ru"),
+            equipment_keyboard("ru"),
+            quote_actions_keyboard("ru", 1),
+            cargo_mode_keyboard("ru"),
+            cargo_result_keyboard("ru"),
+            settings_keyboard("ru", "EUR"),
+            base_currency_keyboard("ru"),
+            rates_action_keyboard("ru", "EUR"),
+            incoterms_keyboard("ru"),
+            incoterm_detail_keyboard("ru"),
+            history_list_keyboard(sample_quote, "ru"),
+            history_item_keyboard("ru", 1, False),
+        ]
+        for kb in inline_kbs:
+            callbacks = [btn.callback_data for row in kb.inline_keyboard for btn in row]
+            self.assertIn("go_main_menu", callbacks)
 
 
 class TestSQLiteStorage(unittest.IsolatedAsyncioTestCase):
